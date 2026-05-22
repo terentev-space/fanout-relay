@@ -1,0 +1,106 @@
+server:
+  listen: ":8080"
+  read_header_timeout_seconds: 10
+  request_timeout_seconds: 30
+  max_body_size_mb: 10
+  trusted_proxies:
+    - "127.0.0.1/32"
+    - "10.0.0.0/8"
+
+ui:
+  enabled: false
+  path: "/_ui/"
+  access_key: ""
+
+routes:
+  - name: "service1"
+    enabled: true
+    path: "/webhooks/service1/{arg0}/{arg1?}"
+    methods:
+      - "POST"
+      - "PUT"
+
+    defaults:
+      args:
+        arg1: ""
+
+    response:
+      mode: "first_success"
+      success_status: 200
+      fail_status: 502
+
+    validations:
+      args:
+        arg0:
+          type: "string"
+          required: true
+          min_length: 2
+          max_length: 64
+          regex: "^[a-zA-Z0-9_-]+$"
+          allowed: []
+        arg1:
+          type: "string"
+          required: false
+          default: ""
+          max_length: 128
+
+      ips:
+        mode: "off"
+        values: []
+
+      headers:
+        - name: "X-Service-Signature"
+          required: false
+          type: "string"
+          regex: "^[a-f0-9]{64}$"
+        - name: "User-Agent"
+          required: false
+          contains: "curl"
+
+      queries:
+        - name: "token"
+          required: false
+          type: "string"
+          min_length: 10
+          max_length: 255
+
+    modify:
+      args:
+        - name: "arg0"
+          action: "lowercase"
+
+      headers:
+        - name: "X-Original-Remote-Addr"
+          action: "set"
+          value: "{{client.ip}}"
+        - name: "X-Proxy-Route"
+          action: "set"
+          value: "{{route.name}}"
+
+      queries:
+        - name: "proxied"
+          action: "set"
+          value: "1"
+
+    targets:
+      - name: "backend-1"
+        url: "https://backend-1.example.com/{arg0}/{arg1}"
+        timeout_seconds: 10
+        logs:
+          success:
+            url: "https://log.example.com/success"
+            mode: "message_url"
+          fail:
+            url: "https://log.example.com/fail"
+            mode: "full"
+
+      - name: "backend-2"
+        url: "https://backend-2.example.com/api/{arg0}"
+        timeout_seconds: 10
+        logs:
+          success:
+            url: "https://log2.example.com/success"
+            mode: "message"
+          fail:
+            url: "https://log2.example.com/fail"
+            mode: "message_url"

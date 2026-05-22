@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache: true
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+
+      - name: Run tests
+        run: go test ./...
+
+      - name: Build release binaries
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p dist
+          BUILD_YEAR="$(date -u +%Y)"
+
+          targets=(
+            "linux amd64"
+            "linux arm64"
+            "darwin amd64"
+            "darwin arm64"
+            "windows amd64"
+            "windows arm64"
+          )
+
+          for target in "${targets[@]}"; do
+            read -r goos goarch <<< "$target"
+            name="fanout-relay_${VERSION}_${goos}_${goarch}"
+            binary="$name"
+
+            if [ "$goos" = "windows" ]; then
+              binary="$name.exe"
+            fi
+
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build \
+              -trimpath \
+              -ldflags="-s -w -X fanout-relay/internal/buildinfo.Version=${VERSION} -X fanout-relay/internal/buildinfo.BuildYear=${BUILD_YEAR}" \
+              -o "dist/$binary" \
+              ./cmd/proxy
+
+            if [ "$goos" = "windows" ]; then
+              (cd dist && zip "${name}.zip" "$binary")
+              rm "dist/$binary"
+            else
+              (cd dist && tar -czf "${name}.tar.gz" "$binary")
+              rm "dist/$binary"
+            fi
+          done
+
+          (cd dist && sha256sum * > SHA256SUMS)
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --verify-tag

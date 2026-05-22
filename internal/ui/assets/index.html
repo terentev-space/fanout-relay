@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fanout Relay UI</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Fanout Relay</p>
+      <h1 data-i18n="appTitle">Fanout Console</h1>
+      <p id="stream-status" class="muted" data-i18n="streamConnecting">Live stream connecting...</p>
+    </div>
+    <div class="top-actions">
+      <div class="visibility-toggles" aria-label="Panel visibility">
+        <label class="inline compact">
+          <input id="toggle-routes" type="checkbox">
+          <span data-i18n="showRoutes">Routes</span>
+        </label>
+        <label class="inline compact">
+          <input id="toggle-test" type="checkbox">
+          <span data-i18n="showTest">Test request</span>
+        </label>
+      </div>
+      <label class="language-switch">
+        <span data-i18n="language">Language</span>
+        <select id="language">
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+        </select>
+      </label>
+      <form method="post" action="logout">
+        <button class="secondary" type="submit" data-i18n="logout">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section id="routes-card" class="card routes-card">
+      <div class="section-title">
+        <h2 data-i18n="activeRoutes">Active routes</h2>
+        <span id="route-count" class="pill">0</span>
+      </div>
+      <div id="routes" class="routes"></div>
+    </section>
+
+    <section id="test-card" class="card test-card">
+      <div class="section-title">
+        <h2 data-i18n="sendTestRequest">Send test request</h2>
+        <span class="pill" data-value-kind="source" data-value="ui_test">ui_test</span>
+      </div>
+      <form id="test-form" class="test-form">
+        <label class="field">
+          <span class="label-row"><span data-i18n="route">Route</span><span class="help" data-help="helpRoute" title="Route configuration used to build this test request.">?</span></span>
+          <select id="test-route"></select>
+        </label>
+        <label class="field">
+          <span class="label-row"><span data-i18n="method">Method</span><span class="help" data-help="helpMethod" title="Allowed HTTP method for the selected route.">?</span></span>
+          <select id="test-method"></select>
+        </label>
+        <label class="field">
+          <span class="label-row"><span data-i18n="testMode">Mode</span><span class="help" data-help="helpTestMode" title="Dry run validates and previews without sending to target. Send performs the real request.">?</span></span>
+          <select id="test-mode">
+            <option value="dry_run" data-i18n="modeDryRun">Dry run</option>
+            <option value="send" data-i18n="modeSend">Send</option>
+          </select>
+        </label>
+
+        <section class="form-block">
+          <div class="block-title">
+            <h3 data-i18n="pathArgs">Path args</h3>
+            <span class="help" data-help="helpPathArgs" title="Values inserted into the selected route path pattern.">?</span>
+          </div>
+          <div id="path-args" class="field-list"></div>
+        </section>
+
+        <label class="field">
+          <span class="label-row"><span data-i18n="finalUrl">Final URL</span><span class="help" data-help="helpFinalUrl" title="Preview of the path and query that will be sent to the relay.">?</span></span>
+          <input id="url-preview" readonly>
+        </label>
+
+        <section class="form-block">
+          <div class="block-title">
+            <h3 data-i18n="queryParams">Query params</h3>
+            <button id="add-query" class="secondary small" type="button" data-i18n="add">Add</button>
+          </div>
+          <div id="query-rows" class="kv-list"></div>
+        </section>
+
+        <section class="form-block">
+          <div class="block-title">
+            <h3 data-i18n="headers">Headers</h3>
+            <button id="add-header" class="secondary small" type="button" data-i18n="add">Add</button>
+          </div>
+          <div id="header-rows" class="kv-list"></div>
+        </section>
+
+        <label class="field">
+          <span class="label-row"><span data-i18n="body">Body</span><span class="help" data-help="helpBody" title="Raw request body. Leave empty for methods that normally do not send a body.">?</span></span>
+          <textarea id="test-body" rows="5" placeholder="{&quot;hello&quot;:&quot;world&quot;}"></textarea>
+        </label>
+        <div class="button-row">
+          <button id="json-example" class="secondary" type="button" data-i18n="jsonExample">JSON example</button>
+          <button id="clear-body" class="secondary" type="button" data-i18n="clearBody">Clear body</button>
+          <button id="generate-curl" class="secondary" type="button" data-i18n="generateCurl">Generate curl</button>
+          <button type="submit" data-i18n="send">Send</button>
+        </div>
+      </form>
+      <div id="curl-output" class="result empty hidden">
+        <div class="section-title compact-title">
+          <h3 data-i18n="curlCommand">curl command</h3>
+          <button id="copy-curl" class="secondary small" type="button" data-i18n="copy">Copy</button>
+        </div>
+        <pre id="curl-text"></pre>
+        <p id="copy-status" class="muted"></p>
+      </div>
+      <div id="test-result" class="result empty" data-i18n="noTestResult">No test response yet.</div>
+    </section>
+
+    <section class="card history-card">
+      <div class="section-title">
+        <h2 data-i18n="requestHistory">Request history</h2>
+        <span id="event-count" class="pill">0</span>
+      </div>
+      <div class="toolbar">
+        <button id="pause-live" class="secondary" type="button" data-i18n="pauseLive">Pause live</button>
+        <button id="clear-events" class="secondary" type="button" data-i18n="clear">Clear</button>
+        <label class="inline">
+          <input id="auto-refresh" type="checkbox">
+          <span data-i18n="autoRefresh">Auto refresh</span>
+        </label>
+        <input id="filter" class="filter" data-i18n-placeholder="filterPlaceholder" placeholder="Filter by route, path, request id">
+      </div>
+      <div id="events" class="events empty" data-i18n="waitingRequests">Waiting for requests...</div>
+    </section>
+  </main>
+
+  <footer class="project-meta">
+    <span>Fanout Relay {{APP_VERSION}}</span>
+    <span>{{APP_BUILD_YEAR}}</span>
+    <span>{{APP_AUTHOR}}</span>
+    <a href="{{APP_URL}}" target="_blank" rel="noreferrer">{{APP_URL}}</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

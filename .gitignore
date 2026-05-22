@@ -1,0 +1,32 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+config.yml
+config.local.yml
+*.secret.*
+
+# Go build artifacts
+/bin/
+/dist/
+/tmp/
+*.exe
+*.test
+*.out
+coverage.*
+
+# Logs and runtime files
+*.log
+*.pid
+
+# Dependency and tool caches
+.cache/
+.pytest_cache/
+
+# Editor and OS noise
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
