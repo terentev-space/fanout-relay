@@ -55,7 +55,7 @@ type IPValidationConfig struct {
 }
 
 type NamedValidationRule struct {
-	Name string `yaml:"name"`
+	Name           string `yaml:"name"`
 	ValidationRule `yaml:",inline"`
 }
 
@@ -88,10 +88,10 @@ type ModifyRule struct {
 }
 
 type TargetConfig struct {
-	Name           string       `yaml:"name"`
-	URL            string       `yaml:"url"`
-	TimeoutSeconds int          `yaml:"timeout_seconds"`
-	Logs           TargetLogs   `yaml:"logs"`
+	Name           string     `yaml:"name"`
+	URL            string     `yaml:"url"`
+	TimeoutSeconds int        `yaml:"timeout_seconds"`
+	Logs           TargetLogs `yaml:"logs"`
 }
 
 type TargetLogs struct {
